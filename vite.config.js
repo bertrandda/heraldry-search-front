@@ -13,8 +13,6 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         injectRegister: 'script-defer',
         workbox: {
-          // These URLs must reach the network: emblem pages get their data from the
-          // ssr-page edge function, so the precached index.html would redirect to home
           navigateFallbackDenylist: [
             /^\/(famille|ville)\//,
             /^\/(sitemap\.xml|robots\.txt)$/,
