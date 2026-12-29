@@ -1,24 +1,16 @@
 import PropTypes from 'prop-types'
-import { useContext, memo } from 'react'
+import { memo } from 'react'
 import { Link } from 'react-router'
 
-import { ModalContext } from '../contexts/ModalContext'
 import { generateUrl } from '../helpers/image'
 import './EmblemItem.css'
 
 const EmblemItem = memo(({ hit = {} }) => {
-  const { showModal } = useContext(ModalContext)
-
-  const clickItem = (emblem) => {
-    showModal(emblem)
-  }
-
   return (
     <Link
       className="emblem-item-link"
-      role="button"
-      tabIndex={0}
-      onClick={() => clickItem(hit)}
+      to={hit.path}
+      state={{ emblem: hit }}
     >
       <article className="emblem-container">
         <div className="emblem-image-container">

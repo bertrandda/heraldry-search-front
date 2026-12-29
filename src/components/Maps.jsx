@@ -1,10 +1,8 @@
 import L from 'leaflet'
-import { useContext, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Helmet } from 'react-helmet-async'
-import { Outlet, useSearchParams } from 'react-router'
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 
-import { ModalContext } from '../contexts/ModalContext'
-import { PageContext } from '../contexts/PageContext'
 import { searchInBbox } from '../helpers/algolia'
 import { generateUrl } from '../helpers/image'
 
@@ -12,111 +10,127 @@ import '@fontsource/hind'
 import 'leaflet/dist/leaflet.css'
 import './Maps.css'
 
+const MARKER_WIDTH = 60
+
+const parseCoordinate = (value, defaultValue) => {
+  const number = parseFloat(value)
+
+  return Number.isFinite(number) ? number : defaultValue
+}
+
 const Maps = () => {
-  const mapRef = useRef(null)
-  const markerGroupRef = useRef(null)
-  const timeoutRef = useRef(null)
-  const { showModal } = useContext(ModalContext)
-  const { hidePage } = useContext(PageContext)
+  const { state } = useLocation()
+  const stateRef = useRef(state)
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const fetchEmblems = async () => {
-    const bounds = mapRef.current.getBounds().pad(-0.1)
-
-    const boundCrop = [
-      [
-        Number(bounds.getNorth().toFixed(3)),
-        Number(bounds.getEast().toFixed(3)),
-      ],
-      [
-        Number(bounds.getSouth().toFixed(3)),
-        Number(bounds.getWest().toFixed(3)),
-      ],
-    ]
-
-    const {
-      results: [{ hits }],
-    } = await searchInBbox(boundCrop)
-
-    const x = 60
-
-    const newMarkerGroup = L.layerGroup(
-      hits.map((hit) => {
-        const y
-          = hit.size?.[1] && hit.size?.[0] ? (hit.size[1] / hit.size[0]) * x : 66
-
-        const marker = L.marker([hit._geoloc.lat, hit._geoloc.lng], {
-          icon: L.icon({
-            iconUrl: generateUrl(hit.imageUrl),
-            iconSize: [x, y],
-            iconAnchor: [x / 2, y / 2],
-          }),
-          alt: hit.name,
-        }).on('click', () => showModal(hit))
-
-        return marker
-      }),
-    ).addTo(mapRef.current)
-    markerGroupRef.current.remove()
-    markerGroupRef.current = newMarkerGroup
-  }
+  useEffect(() => {
+    stateRef.current = state
+  }, [state])
 
   useEffect(() => {
-    if (window.__EMBLEM_DATA__) {
-      delete window.__EMBLEM_DATA__
-      hidePage()
+    let isActive = true
+    let timeoutId
+
+    const map = L.map('map', {
+      zoomControl: false,
+      maxBounds: [
+        [35, -11.6],
+        [75, 42],
+      ],
+    }).setView(
+      [
+        parseCoordinate(searchParams.get('lat'), 47.5),
+        parseCoordinate(searchParams.get('lng'), 2.3522),
+      ],
+      parseCoordinate(searchParams.get('z'), 6),
+    )
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attributionControl: false,
+    }).addTo(map)
+    map.attributionControl.remove()
+    L.control
+      .attribution({ prefix: false })
+      .addAttribution(
+        '&copy; <a target="_blank" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      )
+      .addTo(map)
+    L.control
+      .zoom({
+        position: 'bottomright',
+      })
+      .addTo(map)
+
+    let markerGroup = L.layerGroup().addTo(map)
+
+    const fetchEmblems = async () => {
+      const bounds = map.getBounds().pad(-0.1)
+
+      const boundCrop = [
+        [
+          Number(bounds.getNorth().toFixed(3)),
+          Number(bounds.getEast().toFixed(3)),
+        ],
+        [
+          Number(bounds.getSouth().toFixed(3)),
+          Number(bounds.getWest().toFixed(3)),
+        ],
+      ]
+
+      const {
+        results: [{ hits }],
+      } = await searchInBbox(boundCrop)
+
+      if (!isActive) {
+        return
+      }
+
+      const newMarkerGroup = L.layerGroup(
+        hits.map((hit) => {
+          const height
+            = hit.size?.[1] && hit.size?.[0]
+              ? (hit.size[1] / hit.size[0]) * MARKER_WIDTH
+              : 66
+
+          return L.marker([hit._geoloc.lat, hit._geoloc.lng], {
+            icon: L.icon({
+              iconUrl: generateUrl(hit.imageUrl),
+              iconSize: [MARKER_WIDTH, height],
+              iconAnchor: [MARKER_WIDTH / 2, height / 2],
+            }),
+            alt: hit.name,
+          }).on('click', () =>
+            navigate(
+              { search: window.location.search },
+              { state: { emblem: hit } },
+            ),
+          )
+        }),
+      ).addTo(map)
+      markerGroup.remove()
+      markerGroup = newMarkerGroup
     }
 
-    if (!mapRef.current) {
-      const map = L.map('map', {
-        zoomControl: false,
-        maxBounds: [
-          [35, -11.6],
-          [75, 42],
-        ],
-      }).setView(
-        [searchParams.get('lat') || 47.5, searchParams.get('lng') || 2.3522],
-        searchParams.get('z') || 6,
-      )
+    map.on('movestart', () => clearTimeout(timeoutId))
+    map.on('moveend', () => {
+      timeoutId = setTimeout(() => {
+        const { lat, lng } = map.getCenter()
 
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attributionControl: false,
-      }).addTo(map)
-      map.attributionControl.remove()
-      L.control
-        .attribution({ prefix: false })
-        .addAttribution(
-          '&copy; <a target="_blank" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        setSearchParams(
+          { lat: lat.toFixed(3), lng: lng.toFixed(3), z: map.getZoom() },
+          { replace: true, state: stateRef.current },
         )
-        .addTo(map)
-      L.control
-        .zoom({
-          position: 'bottomright',
-        })
-        .addTo(map)
+        fetchEmblems()
+      }, 500)
+    })
 
-      markerGroupRef.current = L.layerGroup().addTo(map)
+    fetchEmblems()
 
-      map.on('movestart', () => {
-        if (timeoutRef.current) {
-          clearTimeout(timeoutRef.current)
-        }
-      })
-      map.on(
-        'moveend',
-        () =>
-          (timeoutRef.current = setTimeout(() => {
-            setSearchParams({
-              lat: mapRef.current.getCenter().lat.toFixed(3),
-              lng: mapRef.current.getCenter().lng.toFixed(3),
-              z: mapRef.current.getZoom(),
-            })
-            fetchEmblems()
-          }, 500)),
-      )
-
-      mapRef.current = map
-      fetchEmblems()
+    return () => {
+      isActive = false
+      map.remove()
+      clearTimeout(timeoutId)
     }
   }, []) // eslint-disable-line
 

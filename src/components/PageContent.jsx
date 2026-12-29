@@ -1,8 +1,7 @@
-import { useContext, useEffect } from 'react'
 import { Pagination } from 'react-instantsearch'
-import { useNavigate } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 
-import { PageContext } from '../contexts/PageContext'
+import { getPageInfo } from '../helpers/page'
 
 import CustomHit from './CustomHits'
 import EmblemContent from './EmblemContent'
@@ -11,19 +10,19 @@ import '@fontsource/hind'
 import './PageContent.css'
 
 const PageContent = () => {
-  const { pageInfo } = useContext(PageContext)
-  const navigate = useNavigate()
+  const { pathname, state } = useLocation()
+  const pageInfo = getPageInfo(pathname)
 
-  useEffect(() => {
-    if (!pageInfo) {
-      navigate('/')
-    }
-  }, [pageInfo]) // eslint-disable-line
+  if (pathname !== '/' && !pageInfo && !state?.emblem) {
+    return <Navigate to="/" replace />
+  }
 
   return (
     <div className="search-panel">
-      {pageInfo && window.__EMBLEM_DATA__ && (
-        <EmblemContent emblemData={pageInfo} />
+      {pageInfo && (
+        <div className="emblem-content">
+          <EmblemContent emblemData={pageInfo} />
+        </div>
       )}
       {!pageInfo && (
         <div className="search-panel__results">

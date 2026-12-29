@@ -47,13 +47,10 @@ const EmblemContent = ({ emblemData = {} }) => {
   }
 
   return (
-    <div className={window.__EMBLEM_DATA__ ? 'emblem-content' : ''}>
+    <div>
       {emblemData?.path && (
         <Helmet>
-          <title>
-            Armorial de France -
-            {emblemData.name}
-          </title>
+          <title>{`Armorial de France - ${emblemData.name}`}</title>
           <meta
             property="og:title"
             content={`Armorial de France - ${emblemData.name}`}

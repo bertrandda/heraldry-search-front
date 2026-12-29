@@ -1,10 +1,9 @@
 import { mdiClose } from '@mdi/js'
 import Icon from '@mdi/react'
-import { useContext, useEffect } from 'react'
 import ReactModal from 'react-modal'
 import { useLocation, useNavigate } from 'react-router'
 
-import { ModalContext } from '../contexts/ModalContext'
+import { getPageInfo } from '../helpers/page'
 
 import './EmblemModal.css'
 import EmblemContent from './EmblemContent'
@@ -12,25 +11,12 @@ import EmblemContent from './EmblemContent'
 ReactModal.setAppElement('#root')
 
 const EmblemModal = () => {
-  const { modalInfo, hideModal } = useContext(ModalContext)
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
   const navigate = useNavigate()
 
-  const emblemData = modalInfo || window?.__EMBLEM_DATA__
+  const emblemData = getPageInfo(pathname) ? undefined : state?.emblem
 
-  useEffect(() => {
-    if (modalInfo?.path && pathname !== '/maps') {
-      navigate(modalInfo.path)
-    }
-  }, [modalInfo]) // eslint-disable-line
-
-  const closeModal = () => {
-    hideModal()
-
-    if (pathname !== '/maps') {
-      navigate('/')
-    }
-  }
+  const closeModal = () => navigate(-1)
 
   return (
     <ReactModal

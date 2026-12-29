@@ -1,7 +1,7 @@
 import { mdiGithub } from '@mdi/js'
 import Icon from '@mdi/react'
 import { liteClient } from 'algoliasearch/lite'
-import { useContext, useMemo, useCallback } from 'react'
+import { useMemo, useCallback } from 'react'
 import { Helmet } from 'react-helmet-async'
 import {
   InstantSearch,
@@ -10,9 +10,9 @@ import {
   Configure,
   useRefinementList,
 } from 'react-instantsearch'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 
-import { PageContext } from '../contexts/PageContext'
+import { getPageInfo } from '../helpers/page'
 
 import PageContent from './PageContent'
 
@@ -51,7 +51,8 @@ const RefinementListSkeleton = () => (
 
 const CustomRefinementList = (props) => {
   const { items, refine } = useRefinementList(props)
-  const showSkeleton = items.length === 0 && !window?.__EMBLEM_DATA__
+  const { pathname } = useLocation()
+  const showSkeleton = items.length === 0 && !getPageInfo(pathname)
 
   if (showSkeleton) return <RefinementListSkeleton />
 
@@ -74,7 +75,8 @@ const CustomRefinementList = (props) => {
 }
 
 const Search = () => {
-  const { hidePage } = useContext(PageContext)
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
 
   const searchClient = useMemo(() => {
     if (import.meta.env.VITE_SEARCH_SERVICE === 'algolia') {
@@ -87,7 +89,7 @@ const Search = () => {
         ...algoliaClient,
         search(requests) {
           if (
-            window?.__EMBLEM_DATA__
+            getPageInfo(window.location.pathname)
             && requests.every(({ params }) => !params.query)
           ) {
             return Promise.resolve({
@@ -132,10 +134,11 @@ const Search = () => {
     timerId = setTimeout(() => search(query), timeout)
   }, [])
 
-  const onFocus = useCallback(() => {
-    delete window.__EMBLEM_DATA__
-    hidePage()
-  }, [hidePage])
+  const onFocus = () => {
+    if (getPageInfo(pathname)) {
+      navigate('/')
+    }
+  }
 
   return (
     <InstantSearch
