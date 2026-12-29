@@ -10,6 +10,7 @@ import { useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router'
 
+import { sanitizeHtml } from '../helpers/html'
 import {
   generateUrl,
   generateLargeUrl,
@@ -124,9 +125,11 @@ const EmblemContent = ({ emblemData = {} }) => {
           <span
             className="credit-value-wikipedia-modal"
             dangerouslySetInnerHTML={{
-              __html: emblemData.credits.replaceAll(
-                '<a ',
-                '<a target="_blank" ',
+              __html: sanitizeHtml(
+                emblemData.credits.replaceAll(
+                  '<a ',
+                  '<a target="_blank" ',
+                ),
               ),
             }}
           />
@@ -134,10 +137,9 @@ const EmblemContent = ({ emblemData = {} }) => {
       )}
       <div
         dangerouslySetInnerHTML={{
-          __html:
+          __html: sanitizeHtml(
             emblemData.description
-            && emblemData.description
-              .replace(
+              ?.replace(
                 /href="\//gim,
                 'target="_blank" rel="noopener noreferrer" href="https://fr.wikipedia.org/',
               )
@@ -145,6 +147,7 @@ const EmblemContent = ({ emblemData = {} }) => {
                 /href=".\//gim,
                 'target="_blank" rel="noopener noreferrer" href="https://fr.wikipedia.org/wiki/',
               ),
+          ),
         }}
       />
       {emblemData.sourceUrl && (

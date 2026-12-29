@@ -19,6 +19,15 @@ const getObject = async (key) => {
   return consumers.buffer(file.body);
 };
 
+const escapeHtml = (value) =>
+  String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+
+const escapeJson = (json) => json.replaceAll('<', '\\u003c');
+
 export default async function handler(req, context) {
   const { origin, pathname } = new URL(req.url);
 
@@ -62,47 +71,50 @@ export default async function handler(req, context) {
   try {
     const emblem = await getObject(`${pathname}.json`.replace(/^\//, ''));
     const emblemJson = JSON.parse(emblem.toString());
+    const title = escapeHtml(`Armorial de France - ${emblemJson.name}`);
+    const url = escapeHtml(`https://armorialdefrance.org${pathname}`);
     htmlData = htmlData.replaceAll(
       '<title>Armorial de France</title>',
-      `<title>Armorial de France - ${emblemJson.name}</title>`
+      () => `<title>${title}</title>`
     );
     htmlData = htmlData.replaceAll(
       'content="Armorial de France"',
-      `content="Armorial de France - ${emblemJson.name}"`
+      () => `content="${title}"`
     );
     if (emblemJson.descriptionText) {
+      const description = escapeHtml(emblemJson.descriptionText.split('\n')[0]);
       htmlData = htmlData.replaceAll(
         /content="Trouvez[^"]+"/gm,
-        `content="${emblemJson.descriptionText.split('\n')[0]}"`
+        () => `content="${description}"`
       );
     }
     htmlData = htmlData.replaceAll(
       'content="https://armorialdefrance.org"',
-      `content="https://armorialdefrance.org${pathname}"`
+      () => `content="${url}"`
     );
     htmlData = htmlData.replaceAll(
       'href="https://armorialdefrance.org/"',
-      `href="https://armorialdefrance.org${pathname}"`
+      () => `href="${url}"`
     );
     htmlData = htmlData.replaceAll(
       'content="https://armorialdefrance.org/icon-og.png"',
-      `content="${generateUrlWithPadding(
+      () => `content="${escapeHtml(generateUrlWithPadding(
         generateLargeUrl(emblemJson.imageUrl, 500, false),
         1200,
         627
-      )}"`
+      ))}"`
     );
     htmlData = htmlData.replaceAll(
       'content="https://armorialdefrance.org/icon-twitter.png"',
-      `content="${generateUrlWithPadding(
+      () => `content="${escapeHtml(generateUrlWithPadding(
         generateLargeUrl(emblemJson.imageUrl, 500, false),
         700,
         700
-      )}"`
+      ))}"`
     );
     htmlData = htmlData.replace(
       '<script>window.__EMBLEM_DATA__=""</script>',
-      `<script>window.__EMBLEM_DATA__ = ${emblem.toString()}</script>`
+      () => `<script>window.__EMBLEM_DATA__ = ${escapeJson(emblem.toString())}</script>`
     );
   } catch (error) {
     console.log(error)
