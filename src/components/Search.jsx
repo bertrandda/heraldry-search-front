@@ -8,6 +8,7 @@ import {
   SearchBox,
   PoweredBy,
   Configure,
+  useInstantSearch,
   useRefinementList,
 } from 'react-instantsearch'
 import { Outlet, useLocation, useNavigate } from 'react-router'
@@ -51,8 +52,12 @@ const RefinementListSkeleton = () => (
 
 const CustomRefinementList = (props) => {
   const { items, refine } = useRefinementList(props)
+  const { results, status } = useInstantSearch()
   const { pathname } = useLocation()
-  const showSkeleton = items.length === 0 && !getPageInfo(pathname)
+  const showSkeleton = items.length === 0
+    && results.__isArtificial
+    && status !== 'error'
+    && !getPageInfo(pathname)
 
   if (showSkeleton) return <RefinementListSkeleton />
 
@@ -103,6 +108,7 @@ const Search = () => {
                 exhaustiveNbHits: false,
                 query: '',
                 params: '',
+                __isArtificial: true,
               })),
             })
           }

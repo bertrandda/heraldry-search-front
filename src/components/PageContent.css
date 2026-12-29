@@ -12,6 +12,16 @@
   box-shadow: none;
 }
 
+.search-message {
+  margin: 2rem 0;
+  text-align: center;
+  color: #5f6369;
+}
+
+.ais-Pagination--noRefinement {
+  visibility: hidden;
+}
+
 .pagination {
   margin: 1.3rem auto;
   text-align: center;

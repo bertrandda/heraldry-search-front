@@ -6,8 +6,27 @@ import EmblemItem, { SkeletonItem } from './EmblemItem'
 const HITS_PER_PAGE = 18
 
 const Hits = ({ hits = [], results }) => {
-  const { status } = useInstantSearch()
-  const showSkeleton = results === null || (['idle', 'loading', 'stalled'].includes(status) && hits.length === 0 && results?.query === '')
+  const { status } = useInstantSearch({ catchError: true })
+
+  if (status === 'error') {
+    return (
+      <p className="search-message" role="alert">
+        La recherche est momentanément indisponible. Réessayez dans quelques instants.
+      </p>
+    )
+  }
+
+  const showSkeleton = !results || results.__isArtificial
+
+  if (!showSkeleton && hits.length === 0) {
+    return (
+      <p className="search-message" role="status">
+        {results.query
+          ? `Aucun blason ne correspond à « ${results.query} ».`
+          : 'Aucun blason trouvé.'}
+      </p>
+    )
+  }
 
   const items = showSkeleton
     ? Array.from({ length: HITS_PER_PAGE }, (_, i) => (
