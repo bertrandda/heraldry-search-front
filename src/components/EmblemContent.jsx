@@ -10,6 +10,7 @@ import { useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router'
 
+import { hasMap } from '../helpers/config'
 import { sanitizeHtml } from '../helpers/html'
 import {
   generateUrl,
@@ -165,7 +166,7 @@ const EmblemContent = ({ emblemData = {} }) => {
         </div>
       )}
       <div className="action-icons">
-        {emblemData?.geohash && PATH !== '/maps' && (
+        {hasMap && emblemData?.geohash && PATH !== '/maps' && (
           <Tooltip
             title="Afficher sur la carte"
             placement="top"
