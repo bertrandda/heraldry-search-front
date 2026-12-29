@@ -12,6 +12,12 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'script-defer',
+        workbox: {
+          navigateFallbackDenylist: [
+            /^\/(famille|ville)\//,
+            /^\/(sitemap\.xml|robots\.txt)$/,
+          ],
+        },
         manifest: {
           short_name: 'heraldry-search-front',
           name: 'Armorial de france',
